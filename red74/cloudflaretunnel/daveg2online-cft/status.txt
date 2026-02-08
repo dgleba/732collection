@@ -1,9 +1,16 @@
 
 ------------
 
-status:
+2026-02-08_Sun_12.53-PM
 
-unused.
+I was going to try named tunnel mode, but I would have to make a new compose project, so I stopped.
+
+
+------------
+
+status:  2026-02-08_Sun_11.53-AM
+
+testing
 
 
 ------------
