@@ -13,11 +13,11 @@ USER root
 RUN whoami
 
 # add zscaler cert..
-RUN     apt-get update && \
+RUN apt-get update && \
     apt-get install -y ca-certificates mc ncdu
-# RUN apt-get install -y ca-certificates;
 ADD zscaler-rc.crt /usr/local/share/ca-certificates/ 
 RUN update-ca-certificates
+
 
 # Install additional npm packages
 #RUN npm install node-red-contrib-home-assistant-websocket \
@@ -27,7 +27,8 @@ RUN update-ca-certificates
 #RUN apk add --no-cache py3-pip \
 #    && pip3 install requests prettyprinter beautifulsoup4 click
 
-RUN chown -R node-red:node-red /usr/src/node-red
+# this didn't have an effect..
+# RUN chown -R node-red:node-red /usr/src/node-red
 
 USER node-red
 RUN whoami

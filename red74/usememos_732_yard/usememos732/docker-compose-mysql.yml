@@ -3,10 +3,10 @@ services:
 
   memos:
     depends_on:
-      dbmm:
+      dbm:
         condition: service_healthy
 
-  dbmm:
+  dbm:
     # image: yobasystems/alpine-mariadb:10.11
     image: mariadb:12
     restart: always
