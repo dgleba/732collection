@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cola {{ cid }}</title>
+
+	<style>
+	html, body {
+		margin: 0;
+		padding: 0;
+		height: 100vh;
+		overflow: hidden; /* Prevents the main browser window from ever scrolling */
+	}
+	body {
+		display: flex;
+		flex-direction: column;
+	}
+	#navbar {
+		flex-shrink: 0; /* Prevents the navbar from compressing */
+		padding: 10px 15px;
+		background: #f8f9fa;
+		border-bottom: 1px solid #ddd;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		font-family: sans-serif;
+	}
+	.status-container {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		font-size: 14px;
+	}
+	.dot {
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		background-color: #ffc107; /* Yellow/Orange connecting state */
+		display: inline-block;
+		transition: background-color 0.3s ease;
+	}
+	.dot.connected {
+		background-color: #28a745; /* Green */
+	}
+	.dot.error {
+		background-color: #dc3545; /* Red */
+	}
+	#error-msg {
+		color: #dc3545;
+		font-weight: bold;
+	}
+	#editor-wrapper {
+		flex: 1;
+		min-height: 0; /* CRITICAL: Forces flex item to respect screen boundaries instead of expanding */
+		position: relative;
+	}
+	/* Ensure CodeMirror occupies 100% of the constrained wrapper height */
+	.cm-editor {
+		height: 100% !important;
+	}
+	</style>
+
+</head>
+<body>
+
+    <div id="navbar">
+        <div>ID: {{ cid }}</div>
+        <div class="status-container">
+            <span id="connection-dot" class="dot"></span>
+            <span id="connection-text">Connecting...</span>
+            <span id="error-msg" style="display: none;"></span>
+        </div>
+    </div>
+
+    <div id="editor-wrapper"></div>
+
+    <script type="module">
+        import { EditorState } from "https://esm.sh/@codemirror/state";
+        import { EditorView, keymap } from "https://esm.sh/@codemirror/view";
+        import { basicSetup } from "https://esm.sh/codemirror";
+        import { python } from "https://esm.sh/@codemirror/lang-python";
+        import { defaultKeymap, indentWithTab } from "https://esm.sh/@codemirror/commands";
+        import { githubLight } from "https://esm.sh/@uiw/codemirror-theme-github";
+
+        const cid = "{{ cid }}";
+        const wsScheme = window.location.protocol === "https:" ? "wss" : "ws";
+        const socket = new WebSocket(
+			`${wsScheme}://${window.location.host}{{ ws_url }}`
+		);
+
+        // UI Element Tracking
+        const dot = document.getElementById('connection-dot');
+        const text = document.getElementById('connection-text');
+        const errMsg = document.getElementById('error-msg');
+
+        socket.onopen = () => {
+            dot.className = 'dot connected';
+            text.textContent = 'Connected';
+            errMsg.style.display = 'none';
+        };
+
+        socket.onclose = (event) => {
+            dot.className = 'dot error';
+            text.textContent = 'Disconnected';
+            if (!event.wasClean) {
+                errMsg.textContent = ` (Server error or dropped connection. Code: ${event.code})`;
+                errMsg.style.display = 'inline';
+            }
+        };
+
+        socket.onerror = (error) => {
+            dot.className = 'dot error';
+            text.textContent = 'Error';
+            errMsg.textContent = ' (WebSocket error detected)';
+            errMsg.style.display = 'inline';
+        };
+
+        let isRemoteUpdate = false;
+        const view = new EditorView({
+            state: EditorState.create({
+                doc: "",
+                extensions: [
+                    basicSetup,
+                    python(), 
+					githubLight,
+                    keymap.of([defaultKeymap, indentWithTab]), 
+                    EditorView.updateListener.of((update) => {
+                        if (update.docChanged && !isRemoteUpdate) {
+                            update.changes.iterChanges((fromA, toA, fromB, toB, text) => {
+                                socket.send(JSON.stringify({
+                                    type: 'change',
+                                    from: fromA,
+                                    to: toA,
+                                    text: text.toString()
+                                }));
+                            });
+                        }
+                    })
+                ]
+            }),
+            parent: document.getElementById("editor-wrapper")
+        });
+
+        socket.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            if (data.type === 'init') {
+                isRemoteUpdate = true;
+                view.dispatch({
+                    changes: { from: 0, to: view.state.doc.length, insert: data.text }
+                });
+                isRemoteUpdate = false;
+            } else if (data.type === 'change') {
+                isRemoteUpdate = true;
+                view.dispatch({
+                    changes: { from: data.from, to: data.to, insert: data.text }
+                });
+                isRemoteUpdate = false;
+            }
+        };
+    </script>
+</body>
+</html>
+
+

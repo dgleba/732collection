@@ -1,0 +1,55 @@
+
+#  HOST=docuseal.daveg.win  docker compose up
+
+services:
+
+  app:
+    depends_on:
+      postgres:
+        condition: service_healthy
+    image: docuseal/docuseal:3.0.1
+    ports:
+      - 3212:3000
+    volumes:
+      - ./docuseal:/data/docuseal
+    environment:
+      - FORCE_SSL=${HOST}
+      - DATABASE_URL=postgresql://postgres:pw@postgres:5432/docuseal
+    networks:
+      - default
+      
+  postgres:
+    image: postgres:18-alpine
+    volumes:
+      - './sysdata/pg_data:/var/lib/postgresql/18/docker'
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: pw
+      POSTGRES_DB: docuseal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 35s
+      timeout: 15s
+      retries: 5
+    networks:
+      - default
+      
+  dscaddy:
+    image: caddy:latest
+    # Force Caddy to listen on HTTP only, preventing Let's Encrypt loops
+    command: caddy reverse-proxy --from http://$HOST --to app:3000
+    ports:
+      - 6480:80
+    volumes:
+      - ./data/caddy:/data/caddy
+    environment:
+     - HOST=${HOST}
+    networks:
+      - default
+      - cfnet_red74dgwin
+
+networks:
+  cfnet_red74dgwin:
+    external: true
+
+

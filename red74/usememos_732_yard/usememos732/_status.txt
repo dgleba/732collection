@@ -1,4 +1,51 @@
 
+=================================================
+
+
+-----------------
+
+2026-06-29_Mon_21.35-PM
+
+using moememos android v 2.0.3 fdroid
+
+---
+
+
+red74. /am/cruc4tb/ap/dkr/code/usememos832c
+
+	ad8ed50d\ 2026-04-26 (HEAD -> focus832e3, origin/focus832e3)\ style(web): refine scrollbar styling\ [David Gleba]
+	5d0179da\ 2026-04-25\ chore: remove duplicate tags from share image preview\ [David Gleba]
+	e81d74b4\ 2026-03-14\ dgleba 2026-04-26 rebased focus mode buttons\ [David Gleba]
+***	0fb83a74\ 2026-04-25 (origin/focus832e-2, origin/focus832e-1, main, focus832e-2, focus832e-1)\ fix(auth): harden authorization and username validation (#5890)\ [GitHub]
+	ee179985\ 2026-04-24\ feat: redesign account and SSO management (#5886)\ [GitHub]
+
+---
+
+ https://umemos.daveg.win/setting   in settings is says:  
+ Version: v0.27.1
+
+--
+
+Info: https://usememos.com/changelog
+
+v0.28.0
+SSO user identity linkage, account management improvements, and authentication hardening
+April 27, 2026
+
+v0.27.1
+Patch fixes for user resource names and release artifacts
+April 19, 2026
+
+
+=================================================
+
+
+------------
+
+2026-04-25 updated custom image to latest git official code.
+
+see..
+/am/cruc4tb/ap/dkr/code/usememos832c/memos832e3
 
 ------------
 

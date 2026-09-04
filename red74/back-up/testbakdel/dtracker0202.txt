@@ -1,5 +1,18 @@
 
 ------------
+
+2026-04-18_Sat_08.24-AM
+
+[08:25:02] albe@del-7410:/ap/dkr/732collection/red74/back-up/testbakdel$ ll
+total 16
+drwxrwxr-x 2 albe staff 4096 Apr 18 08:24 .
+drwxrwxrwx 5 albe staff 4096 Feb 18 09:24 ..
+-rw-rw-r-- 1 albe staff    0 Feb  2 14:28 del0202a.txt
+-rw-rw-r-- 1 albe staff    6 Feb  2 14:29 del0202bcopy.txt
+-rw-rw-r-- 1 albe staff  325 Feb  2 14:30 dtracker0202.txt
+[08:25:07] albe@del-7410:/ap/dkr/732collection/red74/back-up/testbakdel$ 
+
+------------
 2026-02-02_Mon_14.30-PM
 
 total 12

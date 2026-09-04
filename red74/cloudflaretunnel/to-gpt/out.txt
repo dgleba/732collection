@@ -1,0 +1,90 @@
+###  ==================   ./compose-net-info.yml   ==================
+
+
+networks:
+  cfnet_red74dgwin:
+    name: cfnet_red74dgwin
+
+services:
+
+  cftunnel:
+    networks:
+      - cfnet_red74dgwin
+
+
+###  ==================   ./docker-compose.yml   ==================
+
+
+networks:
+  sister2:
+    name: sister9
+    external: true
+  cfnet_red74dgwin:
+    name: cfnet_red74dgwin
+
+services:
+
+  # Cloudflare Tunnel Container
+  cftunnel:
+    image: cloudflare/cloudflared
+    command: tunnel  --no-autoupdate  run  --token ${TUNNEL_TOKEN}
+    volumes:
+      - ./cloudflared:/etc/cloudflared
+    restart: unless-stopped
+    environment:
+    #   TUNNEL_TOKEN: ${TUNNEL_TOKEN} 
+      - TZ=America/New_York # Adjust to your timezone
+    user:  root
+    networks:
+      #- sister9
+      - cfnet_red74dgwin
+
+###  ==================   ./example.env   ==================
+
+
+TUNNEL_TOKEN=eyxxx
+
+###  ==================   ./out.txt   ==================
+
+
+###  ==================   ./status.txt   ==================
+
+
+------------
+
+status:
+
+try
+
+
+------------
+purpose:
+
+2025-09-08 cftunnel for red74 server with daveg.win
+
+
+------------
+
+
+###  ==================   ./stripd.env   ==================
+
+
+TUNNEL_TOKEN=eyJhIjoiN2VlYmNkMDVlZTNhMjdiODk5ZTU3NTUzMmI5NzhlNGUiLCJ0IjoiZWIyYWIzNGQtMWQ0NC00NGMzLTg4ODctODMzZGQ5MmRlN2JkIiwicyI6Ik1tSTRZMkV6TnpVdE5ETTFNaTAwTVRoa0xXRm1NV1l0Wm1FMFptTmhNRGMzTVdKaiJ9
+
+
+###  ==================   ./stripd.env.more   ==================
+
+
+
+#################################################################
+#@  
+#@  
+#@  
+####################################   2025-09-08[Sep-Mon]20-39PM 
+
+red74 with daveg.win
+
+
+docker run cloudflare/cloudflared:latest tunnel --no-autoupdate run --token eyJhIjoiN2VlYmNkMDVlZTNhMjdiODk5ZTU3NTUzMmI5NzhlNGUiLCJ0IjoiZWIyYWIzNGQtMWQ0NC00NGMzLTg4ODctODMzZGQ5MmRlN2JkIiwicyI6Ik1tSTRZMkV6TnpVdE5ETTFNaTAwTVRoa0xXRm1NV1l0Wm1FMFptTmhNRGMzTVdKaiJ9
+
+

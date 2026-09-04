@@ -1,0 +1,13 @@
+
+------------
+2026-06-28_Sun_18.38-PM
+
+I think this is the latest setup.
+
+db dsn is in .env.
+
+
+------------
+
+
+

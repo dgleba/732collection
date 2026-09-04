@@ -1,0 +1,114 @@
+#
+# old.. /am/cruc4tb/koofry/volums/seafileall/sflarge/sysdata/bakup/ubu398e-redek446code/srv/dkr/422dkrcol/nextcloud455
+# /am/cruc4tb/ap/dkr/red74_814_dkr/nextcloud455e/docker-compose.yml
+
+services:
+
+  nc455e:
+    # http://10.33.44.81:6219
+    image: nextcloud:33
+    restart: always
+    ports:
+      - 6219:80
+    env_file:
+      - .env
+    volumes:
+      - ./sysdata/customapps:/var/www/html/custom_apps
+      - ./sysdata/nextcloud-allvar:/var/www/html
+      ## use external mount to include these external files...
+      - ./livebook824:/var/www/html/data/dgleba/files/mnt/livebook824
+      # - ./sysdata/ncdata:/var/www/html/data
+      # does this next line conflict with the above line?
+      # - nc_data:/var/www/html
+    networks:
+       - default
+       - cfnet_red74dgwin
+       - cfnet_r74_daveg2online
+    # environment:
+        # - VIRTUAL_HOST=nc1500-104-193-61-58.nip.io
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "850k"
+        max-file: "10"
+
+  db:    
+    image: mariadb:12
+    command: --transaction-isolation=READ-COMMITTED --binlog-format=ROW
+    restart: always
+    env_file: .env
+    ports:
+      - "6307:3306"
+    volumes:
+      #- db_data:/var/lib/mysql
+      - ./sysdata/mysqldata/:/var/lib/mysql/ # folder for mysql's internal data files.
+      #- ../sysdata/maria/:/var/lib/mysql/ # folder for mysql's internal data files.
+      # - .:/root # folder for scripts, etc.
+      # - ../data/maria429/:/home # folder for exported data, etc.
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "10"
+    networks:
+      - default
+
+
+  # cpncdata:
+    # # docker compose run --rm cpncdata
+    # image: alpine
+    # command: sh -c "cp -a /from/. /to/"
+    # volumes:
+      # - nc_data:/from
+      # - /ap/tmp/nc:/to
+    # restart: "no"
+    
+  redis:
+    image: redis:alpine
+    restart: always
+    networks:
+      - default
+    expose:
+      - 6379
+      
+  adminer:
+    # http://10.33.44.81:8089/?server=db&username=root
+    image: adminer:5
+    restart: always
+    ports:
+      - 8089:8080
+    networks:
+      - default
+
+  nc455eonlyoffice:
+    #http://10.33.44.81:6220
+    image: onlyoffice/documentserver:latest
+    #container_name: onlyoffice-ds
+    restart: always
+    ports:
+      - "6220:80"
+    environment:
+      - JWT_ENABLED=true
+      - JWT_SECRET=${ONLYOFFICE_JWT_SECRET}
+      - JWT_HEADER=Authorization
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "300k"
+        max-file: "5"
+    networks:
+       - default
+       - cfnet_red74dgwin
+       - cfnet_r74_daveg2online
+
+
+volumes:
+  db_data:
+  # nc_data:
+networks:
+  cfnet_red74dgwin:
+    external: true
+  cfnet_r74_daveg2online:
+    external: true
+
+

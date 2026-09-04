@@ -3,7 +3,7 @@
 # usage:
 #     edit .env for url and token. Ouput overwrites memos_export.json.
 #       Then.
-#           python3 io_exportmemos.py;
+#           cd /ap/dkr/732collection/red74/usememos_732_yard/usememos732; python3 io_exportmemos.py;
 
 
 import os

@@ -1,0 +1,25 @@
+<!-- livebook:{"default_language":"python"} -->
+
+# dg0notebook
+
+```elixir
+Mix.install([
+  {:pythonx, "~> 0.4.2"},
+  {:kino_pythonx, "~> 0.1.0"}
+])
+```
+
+```pyproject.toml
+[project]
+name = "project"
+version = "0.0.0"
+requires-python = "==3.13.*"
+dependencies = []
+```
+
+## Section
+
+```python
+print 1
+
+```

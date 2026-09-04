@@ -1,0 +1,44 @@
+
+#@################################################################
+#@  
+#@  Title:::  collaborative editor
+#@  
+#@###################################   2026-06-14[Jun-Sun]13-36PM 
+
+trouble adding yjs to /ap/dkr/732collection/red74/colapad_836_yard
+so try this.
+
+
+------------
+
+
+1.
+https://gemini.google.com/app/dcddf8cac498ffab start 2026-06-14
+
+
+
+------------
+
+cd /ap/dkr/732collection/red74/dj_colapad_837_yard/colpad/djangosite
+
+ . ~/venv/bin/activate
+
+python manage.py collectstatic 
+
+#docker-compose run --rm djdev 
+python manage.py createsuperuser --username bb  --email=b@a.com 
+#  --noinput
+
+
+ . ~/venv/bin/activate
+daphne -b 0.0.0.0 -p 8000 djangoproj.asgi:application
+
+
+127.0.0.1:8000/
+
+http://10.33.44.81:8000/collab
+
+
+
+------------
+

@@ -1,0 +1,18 @@
+# version: "3.9"
+
+# /am/cruc4tb/ap/dkr/red74_814_dkr/livebook824/docker-compose.yml
+# http://10.33.44.81:8083
+
+services:
+  livebook:
+    image: ghcr.io/livebook-dev/livebook:0.18.2
+    restart: unless-stopped
+    ports:
+      - "8083:8080"
+    volumes:
+      - ./livebook_data:/data
+    env_file:
+      - .env
+      
+# volumes:
+  # livebook_data:

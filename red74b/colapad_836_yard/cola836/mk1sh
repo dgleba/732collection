@@ -1,0 +1,287 @@
+#!/bin/bash
+
+# Create project structure
+mkdir -p collab_code_editor/collab_project
+mkdir -p collab_code_editor/editor/templates/editor
+
+# 1. Write Requirements
+cat << 'EOF' > collab_code_editor/requirements.txt
+Django>=4.2,<5.2
+daphne>=4.0.0
+channels>=4.0.0
+EOF
+
+# 2. Write Django Settings
+cat << 'EOF' > collab_code_editor/collab_project/settings.py
+import os
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+SECRET_KEY = 'django-insecure-collab-editor-demo-key-2026'
+DEBUG = True
+ALLOWED_HOSTS = ['*']
+
+INSTALLED_APPS = [
+    'daphne',
+    'channels',
+    'editor',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+]
+
+MIDDLEWARE = [
+    'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.common.CommonMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',
+    'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django.contrib.messages.middleware.MessageMiddleware',
+]
+
+ROOT_URLCONF = 'collab_project.urls'
+
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': [],
+        'APP_DIRS': True,
+        'OPTIONS': {
+            'context_processors': [
+                'django.template.context_processors.debug',
+                'django.template.context_processors.request',
+                'django.contrib.auth.context_processors.auth',
+                'django.contrib.messages.context_processors.messages',
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = 'collab_project.wsgi.application'
+ASGI_APPLICATION = 'collab_project.asgi.application'
+
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels.layers.InMemoryChannelLayer",
+    },
+}
+
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    }
+}
+
+STATIC_URL = 'static/'
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+EOF
+
+# 3. Write URL Configurations
+cat << 'EOF' > collab_code_editor/collab_project/urls.py
+from django.urls import path, include
+
+urlpatterns = [
+    path('', include('editor.urls')),
+]
+EOF
+
+cat << 'EOF' > collab_code_editor/editor/urls.py
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('', views.index, name='index'),
+    path('<str:room_name>/', views.room, name='room'),
+]
+EOF
+
+# 4. Write Views
+cat << 'EOF' > collab_code_editor/editor/views.py
+from django.shortcuts import render
+
+def index(request):
+    return render(request, 'editor/index.html', {'room_name': 'main_room'})
+
+def room(request, room_name):
+    return render(request, 'editor/index.html', {'room_name': room_name})
+EOF
+
+# 5. Write ASGI Routing Configuration
+cat << 'EOF' > collab_code_editor/collab_project/asgi.py
+import os
+from django.core.asgi import get_asgi_application
+from channels.routing import ProtocolTypeRouter, URLRouter
+from channels.auth import AuthMiddlewareStack
+import editor.routing
+
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'collab_project.settings')
+
+application = ProtocolTypeRouter({
+    "http": get_asgi_application(),
+    "websocket": AuthMiddlewareStack(
+        URLRouter(
+            editor.routing.websocket_urlpatterns
+        )
+    ),
+})
+EOF
+
+cat << 'EOF' > collab_code_editor/editor/routing.py
+from django.urls import re_path
+from . import consumers
+
+websocket_urlpatterns = [
+    re_path(r'ws/editor/(?P<room_name>\w+)/$', consumers.EditorConsumer.as_asgi()),
+]
+EOF
+
+# 6. Write Django Channels Consumer (Collaborative Sync Engine)
+cat << 'EOF' > collab_code_editor/editor/consumers.py
+import json
+from channels.generic.websocket import AsyncWebsocketConsumer
+
+# In-memory global state tracking text content per room channel
+ROOM_STATES = {}
+
+class EditorConsumer(AsyncWebsocketConsumer):
+    async def connect(self):
+        self.room_name = self.scope['url_route']['kwargs']['room_name']
+        self.room_group_name = f'editor_{self.room_name}'
+
+        if self.room_name not in ROOM_STATES:
+            ROOM_STATES[self.room_name] = "# Start coding collaborating here...\n"
+
+        await self.channel_layer.group_add(self.room_group_name, self.channel_name)
+        await self.accept()
+
+        # Send initial full text payload to the connecting editor instance
+        await self.send(text_data=json.dumps({
+            'type': 'init',
+            'text': ROOM_STATES[self.room_name]
+        }))
+
+    async def disconnect(self, close_code):
+        await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
+
+    async def receive(self, text_data):
+        data = json.loads(text_data)
+        
+        if data['type'] == 'change':
+            from_idx = data['from']
+            to_idx = data['to']
+            insert_text = data['text']
+            
+            # Sync character positions relative to server state cache
+            current_text = ROOM_STATES.get(self.room_name, "")
+            updated_text = current_text[:from_idx] + insert_text + current_text[to_idx:]
+            ROOM_STATES[self.room_name] = updated_text
+
+            # Send delta changes to all alternative active sockets in the channel group
+            await self.channel_layer.group_send(
+                self.room_group_name,
+                {
+                    'type': 'broadcast_change',
+                    'sender_channel_name': self.channel_name,
+                    'change_data': data
+                }
+            )
+
+    async def broadcast_change(self, event):
+        if self.channel_name != event['sender_channel_name']:
+            await self.send(text_data=json.dumps(event['change_data']))
+EOF
+
+# 7. Write CodeMirror Frontend Template
+cat << 'EOF' > collab_code_editor/editor/templates/editor/index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Collab Code Editor Router - Room: {{ room_name }}</title>
+    <style>
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #1e1e1e; color: #fff; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        #navbar { display: flex; justify-content: space-between; align-items: center; background: #252526; padding: 10px 20px; border-bottom: 1px solid #3c3c3c; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        h2 { margin: 0; font-size: 1.1rem; letter-spacing: 0.5px; color: #61afef; }
+        .badge { background: #3e4451; padding: 4px 10px; border-radius: 4px; font-size: 0.8rem; font-family: monospace; }
+        #editor-wrapper { flex-grow: 1; position: relative; width: 100vw; }
+        .cm-editor { height: 100% !important; }
+        .cm-scroller { font-family: 'Fira Code', Consolas, Monaco, 'Courier New', Courier, monospace !important; }
+    </style>
+</head>
+<body>
+
+    <div id="navbar">
+        <h2>⚡ Live Collab Editor &mdash; Room: {{ room_name }}</h2>
+        <div class="badge">CodeMirror 6 Engine + Standard Bindings</div>
+    </div>
+
+    <div id="editor-wrapper"></div>
+
+    <script type="module">
+        import { EditorState } from "https://esm.sh/@codemirror/state";
+        import { EditorView, keymap } from "https://esm.sh/@codemirror/view";
+        import { basicSetup } from "https://esm.sh/codemirror";
+        import { python } from "https://esm.sh/@codemirror/lang-python";
+        import { defaultKeymap, indentWithTab } from "https://esm.sh/@codemirror/commands";
+
+        const roomName = "{{ room_name }}";
+        const wsScheme = window.location.protocol === "https:" ? "wss" : "ws";
+        const socket = new WebSocket(`${wsScheme}://${window.location.host}/ws/editor/${roomName}/`);
+
+        let isRemoteUpdate = false;
+
+        // Initialize empty baseline editor state
+        const view = new EditorView({
+            state: EditorState.create({
+                doc: "",
+                extensions: [
+                    basicSetup,
+                    python(),
+                    keymap.of([defaultKeymap, indentWithTab]), // Native Standard/VSCode Key combinations
+                    EditorView.updateListener.of((update) => {
+                        // Capture text mutation frames and pipe them over WebSocket lines
+                        if (update.docChanged && !isRemoteUpdate) {
+                            update.changes.iterChanges((fromA, toA, fromB, toB, text) => {
+                                socket.send(JSON.stringify({
+                                    type: 'change',
+                                    from: fromA,
+                                    to: toA,
+                                    text: text.toString()
+                                }));
+                            });
+                        }
+                    })
+                ]
+            }),
+            parent: document.getElementById("editor-wrapper")
+        });
+
+        // React to channel network updates
+        socket.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            
+            if (data.type === 'init') {
+                isRemoteUpdate = true;
+                view.dispatch({
+                    changes: { from: 0, to: view.state.doc.length, insert: data.text }
+                });
+                isRemoteUpdate = false;
+            } else if (data.type === 'change') {
+                isRemoteUpdate = true;
+                view.dispatch({
+                    changes: { from: data.from, to: data.to, insert: data.text }
+                });
+                isRemoteUpdate = false;
+            }
+        };
+
+        socket.onclose = () => console.error("Editor connection decoupled cleanly from server.");
+    </script>
+</body>
+</html>
+EOF
+
+echo "Project configuration files created successfully under 'collab_code_editor/'"

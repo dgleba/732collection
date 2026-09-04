@@ -1,0 +1,38 @@
+#Django>=2,<3
+Django>=6
+django-extensions
+
+djangorestframework
+djangorestframework_simplejwt
+# notused.. drf-simple-apikey
+djangorestframework-api-key
+
+
+django-cors-headers
+#django-crontab
+apscheduler
+gunicorn
+
+mysqlclient
+psycopg2
+
+django-environ
+whitenoise
+
+channels
+channels_redis
+django-htmx
+Pillow
+
+#python-magic-bin~=0.4.14  # For robust file type detection on Windows/Linux
+python-magic
+
+# to print openapi spec
+inflection
+uritemplate
+pyyaml
+
+
+python-dotenv
+django-svelte-jsoneditor
+django-json-widget

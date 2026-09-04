@@ -1,0 +1,164 @@
+
+------------
+
+backup using rclone exact copy with deletes on target
+from
+/am/cruc4tb/ap/dkr/red74_814_dkr
+to
+/am/cruc4tb/koofry/volums/vd70-bakup/bak_red74_814_dkr
+
+
+rclone sync /am/cruc4tb/ap/dkr/red74_814_dkr /am/cruc4tb/koofry/volums/vd70-bakup/bak_red74_814_dkr \
+       --copy-links --progress  --stats=30s --log-level INFO --log-file=/ap/log/rclone-bak_red74_814_dkr.log
+
+
+* 9 * * * /usr/bin/rclone sync /am/cruc4tb/ap/dkr/red74_814_dkr /am/cruc4tb/koofry/volums/vd70-bakup/bak_red74_814_dkr --copy-links --stats=30s --log-level INFO --log-file=/ap/log/rclone-bak_red74_814_dkr.log
+
+
+			 # needed? --delete-excluded 
+
+
+
+
+
+------------
+
+https://nexte.daveg.win/
+
+
+Error
+Your data directory is invalid.
+Ensure there is a file called ".ncdata" in the root of the data directory. It should have the content: "# Nextcloud data directory"
+Cannot create "data" directory.
+This can usually be fixed by giving the web server write access to the root directory. See https://docs.nextcloud.com/server/32/go.php?to=admin-dir_permissions
+
+
+
+------------
+symlink
+
+link
+/am/cruc4tb/ap/dkr/red74_814_dkrsys/nextcloud455e/sysdata/nextcloud-allvar/dat
+target for real files.
+/am/cruc4tb/koofry/apps/systemdata/nextcl455e-dat
+
+
+sudo mv /am/cruc4tb/ap/dkr/red74_814_dkrsys/nextcloud455e/sysdata/nextcloud-allvar/dat/ /am/cruc4tb/koofry/apps/systemdata/nextcl455e-dat
+
+sudo  cp -ar /am/cruc4tb/koofry/apps/systemdata/nextcl455e-dat \
+       /am/cruc4tb/koofry/apps/systemdata/nextcl455e-dat_bak
+
+# make link..
+
+```
+sudo ln -s /am/cruc4tb/koofry/apps/systemdata/nextcl455e-dat \
+      /am/cruc4tb/ap/dkr/red74_814_dkrsys/nextcloud455e/sysdata/nextcloud-allvar/dat
+	  
+```
+
+### Explanation
+
+- `ln -s` → creates a symbolic link.
+    
+- First argument → the **target** (real files): `/am/cruc4tb/koofry/apps/systemdata/nextcl455e-dat`
+    
+- Second argument → the **link name** (where the symlink will appear): `/am/cruc4tb/ap/dkr/red74_814_dkrsys/nextcloud455e/sysdata/nextcloud-allvar/dat`
+
+
+
+
+------------
+
+sudo mv contents of
+/am/cruc4tb/koofry/apps/systemdata/nextcl455e-dat/
+to 
+/am/cruc4tb/ap/dkr/red74_814_dkrsys/nextcloud455e/sysdata/nextcloud-allvar/dat/ 
+
+
+sudo cp -a /am/cruc4tb/koofry/apps/systemdata/nextcl455e-dat/. \
+           /am/cruc4tb/ap/dkr/red74_814_dkrsys/nextcloud455e/sysdata/nextcloud-allvar/dat/
+
+
+
+
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+
+
+
+
+
+
+
+
+
+
+S P A C E R  
+
+
+
+
+
+
+
+
+
+
+S P A C E R  
+
+
+
+
+
+
+
+
+
+
+
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+
+
+------------
+
+
+------------
+symlink
+
+link
+/am/cruc4tb/ap/dkr/red74_814_dkrsys/nextcloud455e/sysdata/nextcloud-allvar/dat
+target for real files.
+/am/cruc4tb/koofry/apps/systemdata/nextcl455e-dat
+
+
+sudo mv /am/cruc4tb/ap/dkr/red74_814_dkrsys/nextcloud455e/sysdata/nextcloud-allvar/dat/ /am/cruc4tb/koofry/apps/systemdata/nextcl455e-dat
+
+sudo  cp -ar /am/cruc4tb/koofry/apps/systemdata/nextcl455e-dat \
+       /am/cruc4tb/koofry/apps/systemdata/nextcl455e-dat_bak
+
+# make link..
+
+```
+sudo ln -s /am/cruc4tb/koofry/apps/systemdata/nextcl455e-dat \
+      /am/cruc4tb/ap/dkr/red74_814_dkrsys/nextcloud455e/sysdata/nextcloud-allvar/dat
+	  
+```
+
+### Explanation
+
+- `ln -s` → creates a symbolic link.
+    
+- First argument → the **target** (real files): `/am/cruc4tb/koofry/apps/systemdata/nextcl455e-dat`
+    
+- Second argument → the **link name** (where the symlink will appear): `/am/cruc4tb/ap/dkr/red74_814_dkrsys/nextcloud455e/sysdata/nextcloud-allvar/dat`
+
+
+
+
+------------
+

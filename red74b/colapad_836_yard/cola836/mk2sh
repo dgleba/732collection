@@ -1,0 +1,335 @@
+#!/bin/bash
+
+# 1. Initialize structural components exactly as requested
+mkdir djangosite
+django-admin startproject djangoproj djangosite
+cd djangosite
+python manage.py startapp codicilapp
+
+# Ensure template subdirectory architecture exists
+mkdir -p codicilapp/templates/codicilapp
+
+# 2. Write Python requirements file
+cat << 'EOF' > requirements.txt
+Django>=4.2,<5.2
+daphne>=4.0.0
+channels>=4.0.0
+EOF
+
+# 3. Configure Database Table Model with explicitly overridden table name
+cat << 'EOF' > codicilapp/models.py
+from django.db import models
+
+class CDocument(models.Model):
+    cid = models.CharField(max_value=100, unique=True)
+    content = models.TextField(default="# Start coding collaborating here...\n")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'cdocument'
+
+    def __str__(self):
+        return f"Document {self.cid}"
+EOF
+
+# 4. Implement Routing and Random CID Engine Logic
+cat << 'EOF' > codicilapp/views.py
+import time
+import random
+import string
+from django.shortcuts import render, redirect
+from .models import CDocument
+
+def index(request):
+    # Base URL generation strategy: epoch timestamp integer + 15 alphanumeric sequence
+    timestamp = str(int(time.time()))
+    pool = string.ascii_letters + string.digits
+    random_str = ''.join(random.choices(pool, k=15))
+    generated_cid = f"{timestamp}_{random_str}"
+    
+    # Pre-populate and persist baseline document matrix
+    CDocument.objects.create(cid=generated_cid)
+    return redirect('room', cid=generated_cid)
+
+def room(request, cid):
+    # Fetch existing document metadata or capture new explicit URLs on the fly
+    doc, created = CDocument.objects.get_or_create(cid=cid)
+    return render(request, 'codicilapp/index.html', {
+        'cid': cid, 
+        'content': doc.content
+    })
+EOF
+
+# 5. Set up application-level URLs
+cat << 'EOF' > codicilapp/urls.py
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('', views.index, name='index'),
+    path('<str:cid>/', views.room, name='room'),
+]
+EOF
+
+# 6. Set up project-level configurations & app hooks
+cat << 'EOF' > djangoproj/settings.py
+import os
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+SECRET_KEY = 'django-insecure-collab-editor-demo-key-2026'
+DEBUG = True
+ALLOWED_HOSTS = ['*']
+
+INSTALLED_APPS = [
+    'daphne',
+    'channels',
+    'codicilapp',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+]
+
+MIDDLEWARE = [
+    'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.common.CommonMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',
+    'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django.contrib.messages.middleware.MessageMiddleware',
+]
+
+ROOT_URLCONF = 'djangoproj.urls'
+
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': [],
+        'APP_DIRS': True,
+        'OPTIONS': {
+            'context_processors': [
+                'django.template.context_processors.debug',
+                'django.template.context_processors.request',
+                'django.contrib.auth.context_processors.auth',
+                'django.contrib.messages.context_processors.messages',
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = 'djangoproj.wsgi.application'
+ASGI_APPLICATION = 'djangoproj.asgi.application'
+
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels.layers.InMemoryChannelLayer",
+    },
+}
+
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    }
+}
+
+STATIC_URL = 'static/'
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+EOF
+
+cat << 'EOF' > djangoproj/urls.py
+from django.urls import path, include
+
+urlpatterns = [
+    path('', include('codicilapp.urls')),
+]
+EOF
+
+# 7. Build Channel Sockets Consumer for Async Database Updates
+cat << 'EOF' > codicilapp/consumers.py
+import json
+from channels.generic.websocket import AsyncWebsocketConsumer
+from channels.db import database_sync_to_async
+from .models import CDocument
+
+class EditorConsumer(AsyncWebsocketConsumer):
+    async def connect(self):
+        self.cid = self.scope['url_route']['kwargs']['cid']
+        self.room_group_name = f'editor_{self.cid}'
+
+        await self.channel_layer.group_add(self.room_group_name, self.channel_name)
+        await self.accept()
+
+        # Fetch baseline state dynamically on handshake connection
+        current_content = await self.get_db_content()
+
+        await self.send(text_data=json.dumps({
+            'type': 'init',
+            'text': current_content
+        }))
+
+    async def disconnect(self, close_code):
+        await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
+
+    async def receive(self, text_data):
+        data = json.loads(text_data)
+        
+        if data['type'] == 'change':
+            from_idx = data['from']
+            to_idx = data['to']
+            insert_text = data['text']
+            
+            # Sync local transaction transformations upstream directly into 'cdocument'
+            await self.update_db_content(from_idx, to_idx, insert_text)
+
+            # Route mutation streams down to alternate active channel pairs
+            await self.channel_layer.group_send(
+                self.room_group_name,
+                {
+                    'type': 'broadcast_change',
+                    'sender_channel_name': self.channel_name,
+                    'change_data': data
+                }
+            )
+
+    async def broadcast_change(self, event):
+        if self.channel_name != event['sender_channel_name']:
+            await self.send(text_data=json.dumps(event['change_data']))
+
+    @database_sync_to_async
+    def get_db_content(self):
+        try:
+            return CDocument.objects.get(cid=self.cid).content
+        except CDocument.DoesNotExist:
+            return ""
+
+    @database_sync_to_async
+    def update_db_content(self, from_idx, to_idx, insert_text):
+        try:
+            doc = CDocument.objects.get(cid=self.cid)
+            current_text = doc.content
+            updated_text = current_text[:from_idx] + insert_text + current_text[to_idx:]
+            doc.content = updated_text
+            doc.save()
+        except CDocument.DoesNotExist:
+            pass
+EOF
+
+# 8. Define Routing Middleware protocols
+cat << 'EOF' > djangoproj/asgi.py
+import os
+from django.core.asgi import get_asgi_application
+from channels.routing import ProtocolTypeRouter, URLRouter
+from channels.auth import AuthMiddlewareStack
+import codicilapp.routing
+
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'djangoproj.settings')
+
+application = ProtocolTypeRouter({
+    "http": get_asgi_application(),
+    "websocket": AuthMiddlewareStack(
+        URLRouter(
+            codicilapp.routing.websocket_urlpatterns
+        )
+    ),
+})
+EOF
+
+cat << 'EOF' > codicilapp/routing.py
+from django.urls import re_path
+from . import consumers
+
+websocket_urlpatterns = [
+    re_path(r'ws/editor/(?P<cid>[\w_]+)/$', consumers.EditorConsumer.as_asgi()),
+]
+EOF
+
+# 9. Develop Frontend Client Frame Hooked into CodeMirror 6
+cat << 'EOF' > codicilapp/templates/codicilapp/index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Collab Workspace — CID: {{ cid }}</title>
+    <style>
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #1e1e1e; color: #fff; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        #navbar { display: flex; justify-content: space-between; align-items: center; background: #252526; padding: 10px 20px; border-bottom: 1px solid #3c3c3c; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        h2 { margin: 0; font-size: 1rem; letter-spacing: 0.5px; color: #61afef; font-family: monospace; }
+        .badge { background: #3e4451; padding: 4px 10px; border-radius: 4px; font-size: 0.8rem; font-family: monospace; color: #98c379; }
+        #editor-wrapper { flex-grow: 1; position: relative; width: 100vw; }
+        .cm-editor { height: 100% !important; }
+        .cm-scroller { font-family: 'Fira Code', Consolas, Monaco, monospace !important; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div id="navbar">
+        <h2>ID: {{ cid }}</h2>
+        <div class="badge">DB Connected: cdocument</div>
+    </div>
+
+    <div id="editor-wrapper"></div>
+
+    <script type="module">
+        import { EditorState } from "https://esm.sh/@codemirror/state";
+        import { EditorView, keymap } from "https://esm.sh/@codemirror/view";
+        import { basicSetup } from "https://esm.sh/codemirror";
+        import { python } from "https://esm.sh/@codemirror/lang-python";
+        import { defaultKeymap, indentWithTab } from "https://esm.sh/@codemirror/commands";
+
+        const cid = "{{ cid }}";
+        const wsScheme = window.location.protocol === "https:" ? "wss" : "ws";
+        const socket = new WebSocket(`${wsScheme}://${window.location.host}/ws/editor/${cid}/`);
+
+        let isRemoteUpdate = false;
+
+        const view = new EditorView({
+            state: EditorState.create({
+                doc: "",
+                extensions: [
+                    basicSetup,
+                    python(),
+                    keymap.of([defaultKeymap, indentWithTab]), // VS Code / Standard fallback mappings
+                    EditorView.updateListener.of((update) => {
+                        if (update.docChanged && !isRemoteUpdate) {
+                            update.changes.iterChanges((fromA, toA, fromB, toB, text) => {
+                                socket.send(JSON.stringify({
+                                    type: 'change',
+                                    from: fromA,
+                                    to: toA,
+                                    text: text.toString()
+                                }));
+                            });
+                        }
+                    })
+                ]
+            }),
+            parent: document.getElementById("editor-wrapper")
+        });
+
+        socket.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            
+            if (data.type === 'init') {
+                isRemoteUpdate = true;
+                view.dispatch({
+                    changes: { from: 0, to: view.state.doc.length, insert: data.text }
+                });
+                isRemoteUpdate = false;
+            } else if (data.type === 'change') {
+                isRemoteUpdate = true;
+                view.dispatch({
+                    changes: { from: data.from, to: data.to, insert: data.text }
+                });
+                isRemoteUpdate = false;
+            }
+        };
+    </script>
+</body>
+</html>
+EOF
+
+echo "All production configuration scripts written cleanly to target 'djangosite/' directory."

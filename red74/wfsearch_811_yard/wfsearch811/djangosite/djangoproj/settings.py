@@ -160,6 +160,11 @@ CHANNEL_LAYERS = {
 # --- Optional JAZZMIN_SETTINGS (Highly Recommended) ---
 
 JAZZMIN_SETTINGS = {
+
+    "site_icon": "wfsearchapp/jazzmin.svg",
+    "site_logo": "wfsearchapp/jazzmin.svg",
+    "site_logo_classes": "img-square",
+    
     # Title of the window (Will default to current_admin_site.site_title if absent or None)
     "site_title": "Blog Admin",
 
@@ -221,3 +226,4 @@ JAZZMIN_UI_TWEAKS = {
         "danger": "btn-danger"
     }
 }
+

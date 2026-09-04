@@ -1,0 +1,48 @@
+
+services:
+
+  app:
+    # depends_on:
+      # postgres:
+        # condition: service_healthy
+    image: docuseal/docuseal:3.0.1
+    restart: always  
+    ports:
+      - 3212:3000
+    volumes:
+      - ./sysdata/docuseal:/data
+    env_file: .env
+    networks:
+      - default
+      
+  # postgres:
+    # image: postgres:18-alpine
+    # volumes:
+      # - './sysdata/pg_data:/var/lib/postgresql/18/docker'
+    # env_file: .env
+    # healthcheck:
+      # test: ["CMD-SHELL", "pg_isready -U postgres"]
+      # interval: 35s
+      # timeout: 15s
+      # retries: 5
+    # networks:
+      # - default
+      
+  dscaddy:
+    image: caddy:latest
+    # Force Caddy to listen on HTTP only, preventing Let's Encrypt loops
+    command: caddy reverse-proxy --from http://$HOST --to app:3000
+    restart: always  
+    ports:
+      - 6480:80
+    volumes:
+      - ./sysdata/caddy:/data/caddy
+    env_file: .env
+    networks:
+      - default
+      - cfnet_red74dgwin
+
+networks:
+  cfnet_red74dgwin:
+    external: true
+
