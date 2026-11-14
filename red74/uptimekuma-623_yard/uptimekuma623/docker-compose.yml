@@ -1,14 +1,12 @@
 
 networks:
   cfnet1:
-    name: cfnet1
-  cfnet_r74_daveg2online:
-    name: cfnet_r74_daveg2online
+  cfnet_red74dgwin:
+    name: cfnet_red74dgwin
+    external: true
 
 volumes:
   uptime-kuma-data:
-  #uptime-db-data:
-
 
 services:
 
@@ -22,7 +20,7 @@ services:
       - ./sysdata/uptime-kuma-data:/app/data
     networks:
       - default
-      - cfnet_r74_daveg2online
+      - cfnet_red74dgwin
     # env_file:
       # - .env 
     # depends_on:

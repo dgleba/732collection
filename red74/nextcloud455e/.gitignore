@@ -15,3 +15,27 @@ local.ini
 backup/
 certs/
 copyof/
+
+# ==
+
+*.pyc
+
+.env
+.env.*
+.env.secret
+.vscode
+
+exclude/
+
+staticfiles/
+mediafiles/
+djangosite/static/
+
+postgres/data/
+
+sysdata/
+datasys/
+data/
+
+#*.sqlite3
+

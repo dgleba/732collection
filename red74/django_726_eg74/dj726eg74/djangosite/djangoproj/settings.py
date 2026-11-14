@@ -44,6 +44,7 @@ INSTALLED_APPS = [
 
 
 CSRF_TRUSTED_ORIGINS = [
+    "https://dj74.daveg.win",
     "https://dj726eg74.daveg2.online",
     "http://10.33.44.81",
     "http://10.33.44.81:16461",
@@ -52,6 +53,7 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 
 CORS_ALLOWED_ORIGINS = [
+"https://dj74.daveg.win",
     "https://dj726eg74.daveg2.online",
     "http://10.33.44.81",
     "http://10.33.44.81:5173",

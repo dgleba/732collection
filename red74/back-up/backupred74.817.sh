@@ -35,3 +35,9 @@ bash -c "cd /ap/dkr/732collection/red74/wfsearch_811_yard/wfsearch811/djangosite
 
 # -------------------------------------------------
 
+bash "/ap/dkr/732collection/red74/back-up/nerd2red74-mark.sh"
+
+
+# -------------------------------------------------
+
+

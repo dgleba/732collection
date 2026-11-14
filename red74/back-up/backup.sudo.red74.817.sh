@@ -40,17 +40,20 @@ export desp=/am/cruc4tb/koofry/volums2/vd72-bakup/bak_red74_ap_dkr/ap-dkr/;
 export logp=/ap/log;
 export logf=rsynclog-ap-dkr-koofr.log;
 mkdir -p $logp $desp; date;
-rsync  --modify-window=9  --delete --delete-excluded --no-perms \
+
+# 2026-09-19_Sat_14.11-PM i remove -H hard links. and changed options.
+  
+rsync  -rltD -u  --modify-window=19  --delete --delete-excluded --no-perms  --no-owner --no-group \
+  --safe-links --itemize-changes --stats  --info=NAME0 --info=stats2  \
+  --omit-dir-times --chmod=D777,F666 \
   --exclude "**/tmp/**" --exclude "**/x/**" \
   --exclude "**/log/**" --exclude "**/logs/**" \
   --exclude "**/venv/**" --exclude "**/lib64**" \
-  -ah -HAX --safe-links --itemize-changes --stats --bwlimit=30000   --log-file="$logp/$logf"   "$srcp" "$desp"
+  --bwlimit=30000   --log-file="$logp/$logf"   "$srcp" "$desp"
 
-# --no-perms --omit-dir-times --no-owner --no-group
-  
 # find $desp -type d -empty -delete;
 
-# change perms so koofr and back it up..
+# change perms so koofr can back it up..
 sudo chmod ugo+rwx -R   /am/cruc4tb/koofry/volums2/vd72-bakup
 sudo chown albe:albe -R /am/cruc4tb/koofry/volums2/vd72-bakup
 
