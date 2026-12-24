@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+
+# Purpose: list crons - lscron
+# Usage:   nohup bash $0 &
+
+set -euo pipefail
+# Resolve script directory and filename (follows symlinks if needed)
+SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
+export SCRIPT_DIR="$(cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd -P)"
+export SCRIPT_FNAME="$(basename -- "$SCRIPT_PATH")"
+echo "SCRIPT_DIR=${SCRIPT_DIR}"
+echo "SCRIPT_FNAME=${SCRIPT_FNAME}"
+
+LOG_DIR="/ap/log"
+if [ ! -d "$LOG_DIR" ]; then   mkdir -p $HOME/sys/log;   LOG_DIR="$HOME/sys/log"; 
+fi
+echo "Using LOG_DIR: $LOG_DIR"
+LOG_FILE="${LOG_DIR}/${SCRIPT_FNAME}_log.log"
+O_DIR="${LOG_DIR}"
+OUTF="${O_DIR}/cronslist"
+CLEANUP_LOG="${LOG_DIR}/${SCRIPT_FNAME}.cleanup.run.log"
+LOCK_FILE="/var/lock/lockfile_${SCRIPT_FNAME}.lock"
+LOCK_FAIL_LOG="${LOG_DIR}/oneinstance-rclone.log"
+
+
+log_msg() {
+  printf '%s %s\n' "$(date '+%Y.%m.%d_%H.%M.%S')" "$*"
+}
+
+cleanup() {
+  local exit_code=$?
+  log_msg "cleanup running (exit=${exit_code})" >> "$CLEANUP_LOG"
+}
+
+exec 9>"$LOCK_FILE"
+if ! flock -n 9; then
+  log_msg "One instance lock attempt failed." >> "$LOCK_FAIL_LOG"
+  echo "One instance lock attempt failed. Exiting; another instance may be running." >&2
+  exit 1
+fi
+trap cleanup EXIT
+
+
+# -------------------------------------------------
+
+maina() {
+  log_msg "maina running."
+
+  crontab -l > "$OUTF"
+  echo -e "\n\n ------------------- sudo crontab -l --------------------  \n " >> "$OUTF"
+  sudo crontab -l >> "$OUTF"
+}
+
+log_msg "Starting $0 (base: ${SCRIPT_FNAME}, dir: ${SCRIPT_DIR})"
+log_msg "Acquired one-instance lock; running (base: ${SCRIPT_FNAME})."
+maina
+log_msg "Reached end of script $0"
+

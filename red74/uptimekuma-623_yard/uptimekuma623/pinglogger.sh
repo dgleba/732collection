@@ -2,7 +2,9 @@
 
 echo ... Running.  See logs...
 
-END_TIME=$(( $(date +%s) + 53 ))
+END_TIME=$(( $(date +%s) + 50 ))
+
+sleep 48
 
 mkdir -p ../sysdata/log/
 
@@ -34,7 +36,7 @@ while [ $(date +%s) -lt $END_TIME ]; do
 
     # Optional short pause to avoid tight loop, can be removed
     sleep 3
-    sleep 40
+    #sleep 40
 done
 
 

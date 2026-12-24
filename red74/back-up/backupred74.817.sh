@@ -14,6 +14,22 @@
 # * * * * * bash /ap/dkr/732collection/red74/back-up/backupred74.817.sh
 
 
+sv2() {
+#crontab
+#vbackup/backup-vb01
+             #/am/cruc4tb/koofry/volums2/vd72-backup
+mkdir -p     /am/cruc4tb/koofry/vbackup/backup-vb01/bak_red74_sys/lastbak
+crontab -l > /am/cruc4tb/koofry/vbackup/backup-vb01/bak_red74_sys/lastbak/crontab-red74.bak
+
+#dkps
+mkdir -p     /am/cruc4tb/koofry/vbackup/backup-vb01/bak_red74_sys/lastbak
+docker ps > /am/cruc4tb/koofry/vbackup/backup-vb01/bak_red74_sys/lastbak/dockerps-red74.bak
+docker ps -a > /am/cruc4tb/koofry/vbackup/backup-vb01/bak_red74_sys/lastbak/dockerps-a_red74.bak
+}
+sv2
+
+
+sv1() {
 #crontab
              #/am/cruc4tb/koofry/volums2/vd72-backup
 mkdir -p     /am/cruc4tb/koofry/volums2/vd72-bakup/bak_red74_sys/lastbak
@@ -24,7 +40,7 @@ crontab -l > /am/cruc4tb/koofry/volums2/vd72-bakup/bak_red74_sys/lastbak/crontab
 mkdir -p     /am/cruc4tb/koofry/volums2/vd72-bakup/bak_red74_sys/lastbak
 docker ps > /am/cruc4tb/koofry/volums2/vd72-bakup/bak_red74_sys/lastbak/dockerps-red74.bak
 docker ps -a > /am/cruc4tb/koofry/volums2/vd72-bakup/bak_red74_sys/lastbak/dockerps-a_red74.bak
-
+}
 
 
 # -------------------------------------------------
