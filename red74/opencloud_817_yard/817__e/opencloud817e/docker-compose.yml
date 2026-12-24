@@ -72,6 +72,9 @@ services:
       - ${OC_APPS_DIR:-./config/opencloud/apps}:/var/lib/opencloud/web/assets/apps
     logging:
       driver: ${LOG_DRIVER:-local}
+      options:
+        max-size: "100k"
+        max-file: "9"
     restart: always
 
 volumes:
