@@ -3,6 +3,8 @@
 red74/wfsearch_811_yard/wfsearch811/djangosite/sqlitedb/wfsearch-files.db
 red74/wfsearch_811_yard/wfsearch811/djangosite/sqlitedb/wfsearch-files.db-bak-a
 
+# secrets / stripped env files
+*stripd.env*
 .env
 .env.*
 .env.secret
@@ -30,10 +32,8 @@ zip/
 *.zip
 
 
-#*.sqlite3
-
-
 # too large..
+
 dbeaver-ce-21.zip
 dbeaver**.*z*
 /red74/wmgdashboard/dbeaver/*.zip
@@ -41,5 +41,3 @@ dbeaver**.*z*
 
 red74/hassist708yard_zip/
 
-# secrets / stripped env files
-*stripd.env*
