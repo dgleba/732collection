@@ -2,14 +2,18 @@
 
 networks:
   opencloud-net:
+  # Shared network (used by cloudflared). Marked external so this project doesn't try to own it.
+  # NOTE: do NOT attach services here with the same names as 817__e (opencloud/collabora/collaboration)
+  # or Docker DNS aliases will collide. Use host-mapped ports for cloudflared routing instead.
   cfnet_red74dgwin:
+    external: true
     name: cfnet_red74dgwin
     
 services:
 
   opencloud:
     networks:
-      cfnet_red74dgwin:
+      # cfnet_red74dgwin intentionally omitted (alias collision with 817__e). Reach via host port 9202.
       opencloud-net:
     image: ${OC_DOCKER_IMAGE:-opencloudeu/opencloud-rolling}:${OC_DOCKER_TAG:-latest}
     # changelog: https://github.com/opencloud-eu/opencloud/tree/main/changelog
