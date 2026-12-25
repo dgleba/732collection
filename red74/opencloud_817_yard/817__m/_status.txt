@@ -1,0 +1,62 @@
+=================================================
+
+2026-12-24
+
+tricky to start..
+
+
+	dc up once.
+	get perms error on sysdata.
+
+	in sysdata:
+	then rm all files in sysdata, but keep folders. --  find . -type f -delete
+	chown 1000:1000 and chmod 777 all
+
+	dc up  again.
+
+
+-----------------
+
+normal error. --  must use https..
+
+Missing or invalid config
+Please check if the OpenCloud server is configured correctly.
+Also, make sure to check the browser console for more information.
+  -  OpenCloud
+http://10.33.44.81:9204/
+
+
+-----------------
+
+no..
+cd /ap/dkr/732collection/red74/opencloud_817_yard/817__m/opencloud817m
+docker compose exec opencloud opencloud idm resetpassword --user-name admin
+
+yes..
+cd /ap/dkr/732collection/red74/opencloud_817_yard/817__m/opencloud817m;
+docker compose stop opencloud;
+docker compose run --rm --no-deps --entrypoint opencloud opencloud idm resetpassword --user-name admin;
+
+docker compose start opencloud
+
+
+
+docker compose run --rm --no-deps --entrypoint opencloud opencloud idm resetpassword --user-name admin;
+WARN[0000] The "DEFAULT_LANGUAGE" variable is not set. Defaulting to a blank string. 
+[+] Stopping 1/1
+ ✔ Container opencloud817m-opencloud-1  Stopped                                                                                                                                                           0.4s 
+WARN[0000] The "DEFAULT_LANGUAGE" variable is not set. Defaulting to a blank string. 
+Resetting password for user 'uid=admin,ou=users,o=libregraph-idm'.
+Enter new password: 
+Re-enter new password: 
+2026-12-25T04:18:46Z DBG Open boltdb db=/var/lib/opencloud/idm/idm.boltdb line=github.com/opencloud-eu/opencloud/pkg/log/logrus_wrapper.go:50 service=idm
+2026-12-25T04:18:46Z DBG Adding default buckets db=/var/lib/opencloud/idm/idm.boltdb line=github.com/opencloud-eu/opencloud/pkg/log/logrus_wrapper.go:50 service=idm
+2026-12-25T04:18:46Z DBG DN: 'uid=admin,ou=users,o=libregraph-idm' not found line=github.com/opencloud-eu/opencloud/pkg/log/logrus_wrapper.go:50 service=idm
+Failed to update user password: entry does not exist
+Password for user 'uid=admin,ou=users,o=libregraph-idm' updated.
+[23:18:47] albe@del-7410:/ap/dkr/732collection/red74/opencloud_817_yard/817__m/opencloud817m$ 
+
+
+=================================================
+
+
