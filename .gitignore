@@ -35,6 +35,7 @@ zip/
 
 # too large..
 dbeaver-ce-21.zip
+dbeaver**.*z*
 /red74/wmgdashboard/dbeaver/*.zip
 /red74/wmgdashboard/dbeaver/*.7z
 
